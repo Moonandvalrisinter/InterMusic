@@ -43,6 +43,7 @@ Un lecteur de musique pour Windows, Linux et iOS, sans compte et sans abonnement
 
 **Confort**
 - Mini-lecteur quand l'app est réduite.
+- Contrôles multimédias Windows avec titre, pochette et commandes de lecture.
 - Recherche rapide avec <kbd>Ctrl</kbd> + <kbd>K</kbd>.
 - Thèmes de couleurs, et réglage de l'animation et du tremblement sur les basses.
 - **Contrôle à distance en Wi-Fi** : contrôle la musique de ton PC directement depuis l'application iOS sur le même réseau.

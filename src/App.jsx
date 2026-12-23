@@ -265,6 +265,74 @@ export default function App() {
   const current = queue[index] || null;
   const heroAlbums = useMemo(() => albums.slice(0, 7), [albums]);
 
+  useEffect(() => {
+    const mediaSession = navigator.mediaSession;
+    if (!mediaSession) return;
+
+    const handlers = {
+      play: () => { if (!yt.playing) yt.toggle(); },
+      pause: () => { if (yt.playing) yt.toggle(); },
+      previoustrack: () => nav.current.prev(),
+      nexttrack: () => nav.current.next(),
+      seekbackward: details => {
+        const duration = yt.duration || current?.duration || 0;
+        if (duration) yt.seek(Math.max(0, yt.getTime() - (details.seekOffset || 10)) / duration);
+      },
+      seekforward: details => {
+        const duration = yt.duration || current?.duration || 0;
+        if (duration) yt.seek(Math.min(duration, yt.getTime() + (details.seekOffset || 10)) / duration);
+      },
+      seekto: details => {
+        const duration = yt.duration || current?.duration || 0;
+        if (duration && Number.isFinite(details.seekTime)) {
+          yt.seek(Math.max(0, Math.min(duration, details.seekTime)) / duration);
+        }
+      },
+    };
+
+    for (const [action, handler] of Object.entries(handlers)) {
+      try { mediaSession.setActionHandler(action, handler); } catch {}
+    }
+
+    return () => {
+      for (const action of Object.keys(handlers)) {
+        try { mediaSession.setActionHandler(action, null); } catch {}
+      }
+    };
+  }, [yt.playing, yt.toggle, yt.seek, yt.getTime, yt.duration, current?.duration]);
+
+  useEffect(() => {
+    const mediaSession = navigator.mediaSession;
+    if (!mediaSession) return;
+
+    if (current && typeof window.MediaMetadata === 'function') {
+      mediaSession.metadata = new window.MediaMetadata({
+        title: current.name || '',
+        artist: current.artist || '',
+        album: current.album || '',
+        artwork: current.imgUrl ? [{ src: current.imgUrl, sizes: '512x512' }] : [],
+      });
+    } else {
+      mediaSession.metadata = null;
+    }
+
+    mediaSession.playbackState = current ? (yt.playing ? 'playing' : 'paused') : 'none';
+  }, [current?.id, current?.name, current?.artist, current?.album, current?.imgUrl, yt.playing]);
+
+  useEffect(() => {
+    const mediaSession = navigator.mediaSession;
+    const duration = Number(yt.duration || current?.duration || 0);
+    if (!mediaSession || !current || !duration || !Number.isFinite(duration)) return;
+
+    try {
+      mediaSession.setPositionState({
+        duration,
+        position: Math.max(0, Math.min(duration, Number(yt.time) || 0)),
+        playbackRate: 1,
+      });
+    } catch {}
+  }, [current?.id, current?.duration, yt.duration, yt.time]);
+
   // A play counts for the history (and the personal mixes) after 30 s, or half of a short track.
   const recordedRef = useRef('');
   useEffect(() => {
